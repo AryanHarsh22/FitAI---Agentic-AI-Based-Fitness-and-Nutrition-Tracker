@@ -32,7 +32,7 @@ export default function RegisterPage() {
       if (name) await updateProfile(user, { displayName: name })
       // Upsert the user row in our DB
       await api.post('/auth/login')
-      navigate('/dashboard')
+      navigate('/onboarding')
     } catch (err: any) {
       setError(err.message ?? 'Registration failed. Please try again.')
     } finally {

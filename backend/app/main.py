@@ -2,6 +2,7 @@ from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.auth import router as auth_router
+from app.api.profile import router as profile_router
 from app.core.firebase import get_current_user
 
 app = FastAPI(
@@ -35,3 +36,4 @@ def health_check_auth():
 # ── Routers ───────────────────────────────────────────────────────────────────
 
 app.include_router(auth_router)
+app.include_router(profile_router)

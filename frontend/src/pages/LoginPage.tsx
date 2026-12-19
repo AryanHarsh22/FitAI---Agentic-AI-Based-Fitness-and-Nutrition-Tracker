@@ -2,6 +2,7 @@ import { useState, FormEvent } from 'react'
 import { signInWithEmailAndPassword } from 'firebase/auth'
 import { Link, useNavigate } from 'react-router-dom'
 import { auth } from '../lib/firebase'
+import api from '../lib/axios'
 
 export default function LoginPage() {
   const navigate = useNavigate()
@@ -16,7 +17,13 @@ export default function LoginPage() {
     setLoading(true)
     try {
       await signInWithEmailAndPassword(auth, email, password)
-      navigate('/dashboard')
+      // Check if user has completed onboarding
+      try {
+        await api.get('/profile')
+        navigate('/dashboard')
+      } catch {
+        navigate('/onboarding')
+      }
     } catch (err: any) {
       setError(err.message ?? 'Sign-in failed. Please try again.')
     } finally {
