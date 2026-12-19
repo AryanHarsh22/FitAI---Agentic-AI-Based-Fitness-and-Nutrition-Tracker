@@ -1,10 +1,13 @@
 from pydantic_settings import BaseSettings
+from pydantic import ConfigDict
 from functools import lru_cache
 
 
 class Settings(BaseSettings):
-    # Database
-    DATABASE_URL: str = "postgresql://fitai_user:fitai_pass@localhost:5432/fitai"
+    model_config = ConfigDict(env_file=".env", env_file_encoding="utf-8")
+
+    # Database — must use postgresql+psycopg2:// to target the psycopg2 driver
+    DATABASE_URL: str = "postgresql+psycopg2://fitai_user:fitai_pass@localhost:5432/fitai"
 
     # Firebase
     FIREBASE_SERVICE_ACCOUNT_PATH: str = "./firebase-service-account.json"
@@ -17,10 +20,6 @@ class Settings(BaseSettings):
 
     # USDA
     USDA_API_KEY: str = ""
-
-    class Config:
-        env_file = ".env"
-        env_file_encoding = "utf-8"
 
 
 @lru_cache
