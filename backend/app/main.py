@@ -1,5 +1,8 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
+
+from app.api.auth import router as auth_router
+from app.core.firebase import get_current_user
 
 app = FastAPI(
     title="FitAI API",
@@ -15,7 +18,20 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# ── Public routes ─────────────────────────────────────────────────────────────
 
 @app.get("/health")
 def health_check():
     return {"status": "ok"}
+
+
+# ── Protected health check (demonstrates auth works) ─────────────────────────
+
+@app.get("/health/auth", dependencies=[Depends(get_current_user)])
+def health_check_auth():
+    return {"status": "ok", "auth": True}
+
+
+# ── Routers ───────────────────────────────────────────────────────────────────
+
+app.include_router(auth_router)
