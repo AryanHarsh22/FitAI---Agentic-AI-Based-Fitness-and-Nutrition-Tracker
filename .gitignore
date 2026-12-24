@@ -14,3 +14,9 @@ frontend/dist/
 # General
 .DS_Store
 *.log
+
+# Kiro steering and specs
+.kiro/
+
+# Dev reports
+reports/
