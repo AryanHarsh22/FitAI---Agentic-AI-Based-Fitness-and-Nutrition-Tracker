@@ -1,0 +1,88 @@
+version: "3.9"
+
+# ── FitAI – local development + production compose file ──────────────────────
+#
+# Usage (development, with hot-reload via volume mounts):
+#   docker compose up
+#
+# Usage (production build):
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+#
+# Required environment variables — create a .env file at the repo root or
+# export them before running docker compose:
+#
+#   POSTGRES_PASSWORD       — PostgreSQL password for fitai_user
+#   FIREBASE_SA_PATH        — Path to Firebase service-account JSON (host path)
+#   GEMINI_API_KEY          — (or OPENAI_API_KEY / ANTHROPIC_API_KEY)
+#   USDA_API_KEY
+#   VITE_FIREBASE_API_KEY
+#   VITE_FIREBASE_AUTH_DOMAIN
+#   VITE_FIREBASE_PROJECT_ID
+#   VITE_FIREBASE_APP_ID
+
+services:
+
+  # ── PostgreSQL ──────────────────────────────────────────────────────────────
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: fitai
+      POSTGRES_USER: fitai_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fitai_pass}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fitai_user -d fitai"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    ports:
+      - "5432:5432"
+
+  # ── Backend ─────────────────────────────────────────────────────────────────
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg2://fitai_user:${POSTGRES_PASSWORD:-fitai_pass}@db:5432/fitai
+      FIREBASE_SERVICE_ACCOUNT_PATH: /secrets/firebase-sa.json
+      LLM_PROVIDER: ${LLM_PROVIDER:-gemini}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      USDA_API_KEY: ${USDA_API_KEY:-}
+    volumes:
+      - ${FIREBASE_SA_PATH:-./backend/firebase-sa.json}:/secrets/firebase-sa.json:ro
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  # ── Frontend ─────────────────────────────────────────────────────────────────
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_FIREBASE_API_KEY: ${VITE_FIREBASE_API_KEY}
+        VITE_FIREBASE_AUTH_DOMAIN: ${VITE_FIREBASE_AUTH_DOMAIN}
+        VITE_FIREBASE_PROJECT_ID: ${VITE_FIREBASE_PROJECT_ID}
+        VITE_FIREBASE_APP_ID: ${VITE_FIREBASE_APP_ID}
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "80:80"
+
+volumes:
+  postgres_data:
