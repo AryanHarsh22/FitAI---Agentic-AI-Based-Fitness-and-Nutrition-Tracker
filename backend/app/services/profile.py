@@ -65,17 +65,28 @@ def calculate_nutrition_targets(
     Returns a dict with keys:
         daily_calorie_target, protein_target_g, carbs_target_g,
         fats_target_g, fibre_target_g
+
+    Protein logic:
+    - muscle_building / strength: 2.0 g per kg total body weight
+      (the gold-standard for hypertrophy and strength goals)
+    - all other goals: 2.0 g per kg LBM (Boer formula)
+      (sufficient for maintenance, fat loss, and recomposition)
     """
     bmr = calculate_bmr(sex, weight_kg, height_cm, age)
     tdee = calculate_tdee(bmr, activity_level)
     adjustment = GOAL_CALORIE_ADJUSTMENTS[goal_type]
     calories = round(tdee + adjustment, 1)
 
-    lbm = estimate_lean_body_mass(sex, weight_kg, height_cm)
-    protein_g = round(2.0 * lbm, 1)           # 2 g per kg LBM
-    fats_g    = round((calories * 0.25) / 9, 1)  # 25% of kcal ÷ 9 kcal/g
+    high_protein_goals = {FitnessGoalType.muscle_building, FitnessGoalType.strength}
+    if goal_type in high_protein_goals:
+        protein_g = round(2.0 * weight_kg, 1)       # 2 g per kg body weight
+    else:
+        lbm = estimate_lean_body_mass(sex, weight_kg, height_cm)
+        protein_g = round(2.0 * lbm, 1)              # 2 g per kg LBM
+
+    fats_g    = round((calories * 0.25) / 9, 1)      # 25% of kcal ÷ 9 kcal/g
     carbs_kcal = calories - (protein_g * 4) - (fats_g * 9)
-    carbs_g   = round(max(carbs_kcal / 4, 0), 1)  # never negative
+    carbs_g   = round(max(carbs_kcal / 4, 0), 1)     # never negative
     fibre_g   = 25.0  # standard recommendation
 
     return {
